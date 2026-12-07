@@ -199,7 +199,7 @@ After decomposition, choose the shape of Claude's involvement. Ask the questions
 
 Start with the simplest sub-pattern that meets the error tolerance and observability needs, and escalate only when measurement shows it falls short.
 
-**The five-factor check.** After the questions, test your choice against five factors, in order. The first factor that rules out a pattern decides. The table shows how much risk each pattern carries on each factor. Lower is better.
+**The five-factor check.** After the questions, test your choice against five factors, in order. The first factor that rules out a pattern decides. The table shows what each pattern **costs** you on each factor. Lower is better.
 
 | Factor | Augmented LLM | Workflow | Agent |
 |---|---|---|---|
@@ -284,7 +284,7 @@ An **eval** is a structured test set that scores the system on a task. Section 2
 
 **Worked case: Sonnet to Haiku.** The eval used 250 documents, stratified by type. Sonnet averaged 0.94 and Haiku 0.86, with two types at 0.71 and 0.74. The pre-set rule rejected any type below 0.85, so the team rejected the full move. Then it routed the two hard types to Sonnet and the rest to Haiku.
 
-**Failure story: Opus everywhere.** After 90 days, cost was 7× the plan and latency was 2.3 s against an 800 ms target, with no gain in satisfaction. With evals, the team moved the classifier to Haiku and summarization to Sonnet, and kept Opus only for final composition. Cost fell 71% and latency fell to 940 ms. *Lesson:* not choosing a model means choosing the most expensive one.
+**Failure story: Opus everywhere.** After 90 days, cost was 7× the plan and latency was 2.3 s against an 800 ms target, with no gain in satisfaction. Extended thinking was also on for a routing classifier that did not need it, which added latency. With evals, the team moved the classifier to Haiku and summarization to Sonnet, and kept Opus only for final composition. Cost fell 71% and latency fell to 940 ms. *Lesson:* not choosing a model means choosing the most expensive one.
 
 **Extended thinking** reasons in a separate block of thinking tokens before the answer. On Opus 4.6+, Sonnet 4.6+ and Sonnet 5, use **adaptive thinking with the effort parameter**; it is the only mode on Claude Fable 5. The old `budget_tokens` setting is deprecated on 4.6 and returns a 400 error on Sonnet 5. Thinking tokens bill as output and add latency. **Run evals without it first**, and turn it on only for a measured accuracy gap.
 
@@ -334,7 +334,7 @@ Start zero-shot, because each heavier technique adds tokens and latency. A promp
 
 ### 1.11 Caching, prompt libraries and Skills
 
-**Prompt caching** stores a stable prompt prefix so it is not reprocessed, and the answer is the same either way. Mark a **breakpoint** where the fixed part ends. Put **static content before dynamic content**. Match the **TTL** to how often the prefix changes. Remember that **cache writes cost extra**, so rare calls or small prefixes may not pay off.
+**Prompt caching** stores a stable prompt prefix so it is not reprocessed, and the answer is the same either way. Mark a **breakpoint** where the fixed part ends. Put **static content before dynamic content**. Match the **TTL** to how often the fixed content changes *and* how often the prompt is called. A prompt called constantly benefits from a longer-lived cache. Remember that **cache writes cost extra**, so rare calls or small prefixes may not pay off. **Caching is a design decision, not a default.**
 
 **Failure story: The cache that never hit.** A team put each request's document above the long instruction block, so the prefix changed on every call. *Lesson:* fixed content goes first.
 
@@ -380,7 +380,7 @@ This is the one place in the guide where each regulation is mapped to its route,
 - **Attorney-client privilege.** *Route:* the API or an SDK behind the firm's own app. *Integration:* a firm-approved gateway holds the API key, enforces access and logs every request. Users sign in with [SSO](#g-sso), and the server assigns permissions. *Evidence:* the firm's own audit log.
 - **HIPAA.** *Route:* only a configuration covered by a [BAA](#g-baa): a HIPAA-ready plan, the Claude API with an Anthropic BAA, Bedrock or Vertex. A BAA for one configuration does not cover another, and beta features are usually excluded. *Integration:* strip [PHI](#g-phi) to what the task needs, use reference IDs, and log the model version, user and data scope. *Evidence:* the signed BAA, the admin setting that shows HIPAA on, and the eligible-feature list. *Owner:* the security lead.
 - **GDPR and data residency.** *Route:* a route where you can pin the region, usually Bedrock or Vertex. The Claude API's `inference_geo` accepts only `"us"` or `"global"`. *Integration:* log who accessed what, the legal basis and the deletion date. Check that logs, caches and monitoring stay in the region too. *Evidence:* the configuration and a data-flow record of every copy. *Owner:* the data owner.
-- **FedRAMP.** *Route:* Claude for Government, Bedrock GovCloud or Vertex Assured Workloads, at the required impact level. New models arrive there later. *Integration:* the agency's identity provider and monitoring. *Evidence:* the authorization record and proof that the workload runs only there. *Owner:* the platform owner.
+- **FedRAMP.** *Route:* Claude for Government (FedRAMP High, civilian), Bedrock GovCloud (FedRAMP High and DoD IL4/5) or Vertex Assured Workloads (FedRAMP High and IL2), at the required impact level. New models arrive there later. *Integration:* the agency's identity provider and monitoring. *Evidence:* the authorization record and proof that the workload runs only there. *Owner:* the platform owner.
 - **Internal policy.** *Route:* whichever route the CIO already approved. *Integration:* the partner's SSO, and its existing data classification and logging.
 
 > [!WARNING]
@@ -645,6 +645,14 @@ Statistical significance does not prove the effect is big enough to matter. Chec
 > [!IMPORTANT]
 > In **regulated deployments**, a shadow test is often the only acceptable way to validate a change.
 
+**The experiment-design plane.** Place each change on two axes: the expected **effect size** and the **confidence** you need before you act. The consequence of a wrong call sets the confidence, not the effect size. Small effects and low traffic need larger samples. The course examples:
+
+- A wording change in a low-stakes FAQ bot: small effect, low confidence.
+- A prompt change in a medical intake summarizer: small effect, **high** confidence.
+- A new routing category that takes 30% of traffic: large effect, high confidence.
+- Sonnet to Haiku on a simple formatting task: large effect on cost, moderate confidence.
+- A retrieval-prompt change at 200 requests a day: small effect, moderate confidence (low traffic).
+
 #### Observability
 
 **Observability at scale** traces every request (model, version, tokens, latency, stop reason, tool calls), aggregates metrics with per-request breakdowns, sets alerts (for example a cost spike over 150% of the 7-day average), and attributes change to one of three causes: **model drift** (behavior on stable inputs changed), **data drift** (inputs changed) or **model update effects** (the version changed).
@@ -771,13 +779,13 @@ Different people need different explanations:
 - **A regulator** needs proof of consistent treatment, and any single decision rebuilt on demand.
 - **Your build team** needs the full trace: prompt, retrieved context, output and routing.
 
-A **decision audit log** captures the inputs, retrieved context, output and routing for every decision, so each one can be replayed. (Do not confuse it with the architect's *decision log* of design choices in 4.4.) It reuses the observability instrumentation with different retention. The log itself is in scope for compliance, so minimize it, limit retention, control access, and register it as a control.
+**Decision logging** captures the inputs, retrieved context, output and routing for every decision, so each one can be replayed. (The course calls this record the *decision log*. Do not confuse it with the architect's *decision log with rationale* of design choices in 4.4.) It reuses the observability instrumentation with different retention. The log itself is in scope for compliance, so minimize it, limit retention, control access, and register it as a control.
 
 Check four things: every injection point is instrumented, a denied applicant can get an actionable reason, a regulator's question can be answered from the log, and your team can pull any decision's full trace. Any "no" is a design gap. Break results down per subgroup, because averages can hide concentrated harm.
 
 **Checkpoint: Logging critique.** *Gaps:* an unlogged routing step, uncaptured retrieval, outputs stored without inputs, and a dashboard with no subgroup breakdown. *Adequate:* inputs, outputs and routing tied to a session ID, queryable per decision, kept 90 days.
 
-**Failure story: "Fairness is the vendor's job."** The model passed its fairness evaluations, but the skew came from the team's own corpus, and no decision audit log existed to prove it. *Lesson:* fairness and explainability are architecture requirements.
+**Failure story: "Fairness is the vendor's job."** The model passed its fairness evaluations, but the skew came from the team's own corpus, and no decision logging existed to prove it. *Lesson:* fairness and explainability are architecture requirements.
 
 ### 3.5 Routing decisions to humans by stakes
 
@@ -807,7 +815,7 @@ Regulations state **outcomes**, not implementations. A compliant route only gets
 
 The obligation, control, evidence and owner for HIPAA, FedRAMP and data residency are in [1.13, Step 1](#step-1-regulation-removes-options). One more obligation belongs to the architecture itself:
 
-- **Decision transparency:** the queryable decision audit log (3.4). *Evidence:* one decision rebuilt from the live log. *Owner:* the Architect.
+- **Decision transparency:** the queryable decision logging record (3.4). *Evidence:* one decision rebuilt from the live log. *Owner:* the Architect.
 
 > [!WARNING]
 > **Training use and retention are separate claims.** Data can be excluded from training and still be retained for logging, abuse prevention or audits.
@@ -824,7 +832,7 @@ A public-sector assistant recommends approve, deny or refer, under FedRAMP, and 
 
 1. **Boundary:** training never saw the eligibility rules, so the application layer owns them.
 2. **Runtime controls:** input screening, output screening and tool authorization, all failing **closed**.
-3. **Fairness:** name the injection points that could skew denials, and build one decision audit log for every audience.
+3. **Fairness:** name the injection points that could skew denials, and build decision logging once, for every audience.
 4. **Review routing:** send low-confidence, hard-to-reverse denials to pre-action approval.
 5. **Register:** map each FedRAMP obligation to a control, an owner and accepted evidence.
 
@@ -913,7 +921,7 @@ A live system drifts slowly. Without a feedback loop, the team sees the decline 
 - **Cost per interaction** crosses the agreed budget: find the driver and bring a tradeoff to the stakeholder.
 - **Data residency:** confirm on a schedule and flag any drift at once.
 
-**Checkpoint: Signal triage.** *Architect review:* an eval score falling three weeks running. *Stakeholder review:* cost over the agreed budget; a scheduled regulated audit. *Noise:* a small latency change still in budget; one bad request from a known client; a retry that then succeeded; token growth from a known seasonal peak.
+**Checkpoint: Signal triage.** *Internal monitoring:* a p99 latency rise of 40 ms that is still in budget; token growth from a known seasonal peak. *Architect review:* an eval score falling three weeks running. *Stakeholder review:* the scheduled data-residency check; cost over the agreed budget; the scheduled quarterly output audit. *Noise:* one bad request from a known client; a retry that then succeeded; a new prompt template with a flat error rate.
 
 **Failure story: Ninety days of quiet drift.** The eval score fell from week 4 to week 7, but the error rate stayed flat, so no alert fired. The quarterly review found it in week 12. *Lesson:* a dashboard shows signals; a feedback loop decides who acts on each one, including slow drift.
 
@@ -986,12 +994,12 @@ A two-state healthcare network drafts clinical notes from dictation. A clinician
 3. **Skills distribution.** Match the mechanism to who needs the Skill and how much control you need. See the details below the list.
 4. **Spend posture.** Set model defaults, model allowlists, effort guidance, and spend, rate and per-user caps on purpose.
 
-**Decision 3 in detail: how to distribute a Skill.** There are four mechanisms. The diagram ranks them by how much central control and rollback each gives:
+**Decision 3 in detail: how to distribute a Skill.** There are four mechanisms. They differ in who can reach the Skill and how much control you keep. The course does not rank all four. The diagram shows them roughly from most to least central governance:
 
-- **Plugin:** a bundle of Skills assigned to selected groups or the whole org, with versioned updates and rollback. The most central control.
-- **API Skill:** a Skill that the partner's own products call through the API. The calling system governs it and pins an explicit version, so it ranks above a project Skill.
+- **Plugin:** a bundle of Skills assigned to selected groups or the whole org, with versioned updates and rollback. The strongest governance for group distribution.
+- **API Skill:** a Skill that the partner's own products call through the API. The calling system governs it, and it supports explicit version pinning.
 - **Project Skill:** lives in the repository's `.claude/skills/` folder, for one team in Claude Code. It versions and rolls back with the repository, but only for that team.
-- **Org-provisioned Skill:** uploaded once for everyone. Users can turn it off, there is no version pinning, and an update means a manual re-upload. The least control.
+- **Org-provisioned Skill:** uploaded once for everyone. Users can turn it off, there is no version pinning, and an update means a manual re-upload. No native rollback.
 
 <img alt="Skills distribution ordered by governance: plugin for selected groups (most governance), API Skill for partner products, project Skill for one team, org-provisioned Skill for everyone (least governance)." src="diagrams/23-skills-distribution.svg" width="500">
 
@@ -1155,7 +1163,7 @@ Read each list aloud. If you cannot say what an item means, go back to its secti
 - **Documentation readers:** handoff recipient, auditor, returning Architect.
 - **Outcome document:** scope, metric before, metric after, control, owner.
 - **Team setup:** environment, rollout, Skills distribution, spend.
-- **Skills distribution (most to least control):** plugin, API Skill, project Skill, org-provisioned Skill.
+- **Skills distribution:** plugin (strongest governance for groups), API Skill (version pinning), project Skill (rolls back with the repository), org-provisioned Skill (no pinning or rollback).
 - **Verification checklist:** correctness, security, maintainability, human understanding.
 - **AI Fluency competencies:** Delegation, Description, Discernment, Diligence.
 
@@ -1199,8 +1207,8 @@ Prices, discounts and model lists are examples only. The course itself says to c
 - **CSP delivery route:** Bedrock, Vertex or Foundry. It decides billing, identity, region and contract, not model behavior.
 - **Data drift:** a change in the inputs the system receives.
 - **Data residency:** keeping data, including logs and caches, in a specified region.
-- **Decision audit log:** a per-decision record of inputs, retrieved context, output and routing, so any decision can be replayed (3.4). Kept for regulators and affected users.
-- **Decision log:** the architect's record of each design choice, with its date, rejected alternatives and tradeoff (4.4). Kept for the next architect.
+- **Decision logging:** a per-decision record of inputs, retrieved context, output and routing, so any decision can be replayed (3.4). Kept for regulators and affected users.
+- **Decision log (with rationale):** the architect's record of each design choice, with its date, rejected alternatives and tradeoff (4.4). Kept for the next architect.
 - **Deterministic rule:** same input, same output, every time.
 - **Entry-point-responsibility map:** which platform owns which task, and why.
 - <a id="g-eval"></a>**Eval:** a structured test set that scores a system on a task.

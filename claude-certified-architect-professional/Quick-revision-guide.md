@@ -15,6 +15,8 @@ This guide covers the five modules of the **Claude Certified Architect Professio
 
 > **Key terms:** The course often says a constraint is **"load-bearing."** This means it is the one constraint that decides the answer. This guide says "deciding constraint."
 
+> **Three lenses:** Each course topic ends with **Cost · Complexity · Risk**. Use them as the tie-breaker. When two answers look equal, compare cost, complexity, and risk. Pick the answer with less risk of a *silent* failure.
+
 ---
 
 ## Contents
@@ -214,7 +216,7 @@ Use a second pattern only when two parts of the problem **fail in different ways
 - **Caching:**
   - A cache breakpoint marks the end of the fixed prefix.
   - **Put fixed content before changing content.**
-  - Choose the cache lifetime (TTL) by how often you call the prompt.
+  - Choose the cache lifetime (TTL) by two things: how often the fixed content changes, and how often you call the prompt. A prompt that you call constantly benefits from a longer cache.
   - Writing to the cache costs extra. A prompt that you call rarely may never save money.
 - **Prompt library or Skill?**
   - A library is a set of prompt parts. Engineers change them often. One team uses them. Control is light.
@@ -365,18 +367,17 @@ A demo hides four things: **cost, latency (p95 under load), reliability, and fai
 | Document pipeline | No exception path | Confidence scores. Send low-confidence items to a human queue. Put difficult documents in the eval set. |
 | Orchestrator-workers | Unclear failure boundaries, broken traces, lost tasks | Define recoverable and unrecoverable failures. Use a shared trace ID. Check coverage. |
 
-**Sizing uses four inputs:**
-- Call volume. **Get it from the business owner**, not from a sample.
-- The token distribution.
-- The model tier.
-- Sensitivity.
+**Sizing has four steps:**
+1. Estimate the call volume. **Get it from the business owner**, not from a sample.
+2. Set the token budget for each request (input and output). Model the distribution.
+3. Project the monthly cost. Use the input rate and the output rate of the model tier, and the cache-read rate where it applies.
+4. Run a sensitivity analysis.
 
-**Scoping sequence:**
-1. Business requirement.
-2. **A list of capabilities.**
-3. A sketch: who owns each capability (Claude, a system, or a human).
-4. **Boundary conditions.** Example: "It works for documents up to 20 pages."
-5. **Write the boundary conditions into the statement of work (SOW).**
+**Scoping sequence (four steps):**
+1. Turn the business requirement into **a list of capabilities**.
+2. Make a sketch: who owns each capability (Claude, a system, or a human).
+3. State the **boundary conditions.** Example: "It works for documents up to 20 pages."
+4. **Write the boundary conditions into the statement of work (SOW).**
 
 **Feasibility with the four properties:**
 - Next-token prediction: does the task need exact values? Then verify them.
@@ -392,7 +393,7 @@ A demo hides four things: **cost, latency (p95 under load), reliability, and fai
 | **Not feasible** | A limit that you cannot work around, or cost far above the budget | The constraint that stops it. Offer a smaller scope if that changes the verdict. |
 
 **ROI mapping:**
-- Five value types: **efficiency, transformation, productivity, solution cost, and performance SLAs**.
+- Five pillars: **efficiency, transformation, productivity, solution cost, and performance SLAs**.
 - Value = new state − current state (in the same business unit) − running cost.
 - Four steps:
   1. **Measure** the current state. Do not guess it.
@@ -508,6 +509,8 @@ A demo hides four things: **cost, latency (p95 under load), reliability, and fai
 3. Output screening: is the response safe to return?
 4. **Tool-call authorization before any action with a side effect.**
 5. The response goes to the user.
+
+The course lists the gates in this order. Its grid exercise puts tool authorization between input and output. The fixed rule is the same in both: **authorize before any side effect.**
 
 **Log every blocked or failed gate.**
 
@@ -753,8 +756,8 @@ A demo hides four things: **cost, latency (p95 under load), reliability, and fai
 | Debugging | Ideas from symptoms and traces | **Check the idea against evidence before you act.** |
 
 - Two failure modes:
-  - **Uneven adoption:** a few people use AI a lot and the rest do not. The practice never becomes standard. Fix: champions and small groups.
-  - **Stuck at basic chat:** the team never uses tools, repository-aware help, or Skills. *Access is not adoption.*
+  - **Lumpy adoption:** a few people use AI a lot and the rest do not. The practice never becomes standard. Fix: champions and small groups.
+  - **Stalling at basic chat:** the team never uses tools, repository-aware help, or Skills. *Access is not adoption.*
 - **Diligence:** take responsibility to verify and stand behind AI output. Hold AI code to the same standards as other code. Watch for **loss of judgment**: people accept code that they do not understand because it looks correct.
 - **Verification checklist** (four dimensions):
   - **Correctness:** tests exist and pass. Behavior matches the requirement, including edge cases.
