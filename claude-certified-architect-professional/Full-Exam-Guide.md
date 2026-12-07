@@ -680,7 +680,7 @@ This case applies every section of Module 2 to one system.
 - **Cost:** about 24,000 requests a month (800 a day × 30) at roughly 5,200 input and 600 output tokens on Sonnet with caching is within budget **on flat averages**. Say so, and run sensitivity analysis. Add a Sonnet-to-Haiku fallback for latency spikes. The top risk is retrieval drift.
 - **Feasibility:** one 80-page document (about 29,000 tokens, or about 360 tokens a page) fits. The whole corpus does not: 12,000 documents averaging about 40 pages is roughly 175 million tokens, which is why it needs RAG. The verdict is **feasible with constraints**, and the load-bearing condition is index coverage and freshness, written into the SOW.
 - **Integration:** verify the Okta token on the server, enforce confidential-document access in the retrieval layer, and anonymize client names.
-- **A/B test:** detecting a lift from 70% to 75% task success needs about 1,500 sessions per group. A standard power calculation (5% significance, 80% to 90% power) gives 1,250 to 1,700, and the course rounds to 1,500. Two groups need about 3,000 sessions, or about 4 days at 800 a day.
+- **A/B test:** detecting a lift from 70% to 75% task success needs about 1,500 sessions per group. The course uses 80% power and 5% significance. Two groups need about 3,000 sessions, or about 4 days at 800 a day.
 
 ---
 
