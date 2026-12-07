@@ -9,8 +9,7 @@ This guide covers the five modules of the **Claude Certified Architect Professio
 
 1. On the night before the exam, read the [Last-15-minutes cheat sheet](#last-15-minutes-cheat-sheet). Then read the [Common traps](#common-traps).
 2. For each module, read **Core frameworks** and **Decision rules**.
-3. Do the **Practice checks** before you open the answers. Click ▸ to show an answer.
-4. Read the ⚠️ **Watch Out** lines carefully. Each module teaches through these failure stories. Exam questions often use the same patterns.
+3. Read the ⚠️ **Watch Out** lines carefully. Each module teaches through these failure stories. Exam questions often use the same patterns.
 
 > **Facts that change:** Model names, prices, feature availability, FedRAMP scope, and Foundry residency change often. The course tells you to check them on platform.claude.com. Learn the decision rule, not the number.
 
@@ -287,53 +286,6 @@ Use a second pattern only when two parts of the problem **fail in different ways
 - **A cache that never hit:** The document came before the fixed instructions.
 - **Claude Code in a bank branch:** The design used Claude Code, MCP, and compliance subagents for branch staff. Fix: a **custom web app on the API**, with SSO, compliance in **deterministic server code**, and audited tool calls at the server.
 
-### Practice checks
-
-<details><summary>1. Put each item in a layer: claude.ai, Direct API, Claude Desktop, SDKs, Bedrock/Vertex/Foundry, Claude Code, MCP, Agent SDK.</summary>
-
-Entry points: claude.ai, Claude Desktop, Claude Code. Build-time interfaces: Direct API, SDKs, MCP, Agent SDK. Delivery routes: Bedrock, Vertex, Foundry.
-</details>
-
-<details><summary>2. A field-service assistant. Who owns each task? (summarize case notes · current stock for SKU 78-A · approve a refund above £2,000 · read a part number from a photo · total billable time · write a delay email · check the warranty · escalate a safety incident)</summary>
-
-Claude: summarize, read the photo, write the email. Systems: stock level, billable time (a calculation), warranty check. Human: refund approval, safety escalation.
-</details>
-
-<details><summary>3. Shipping exceptions. Who owns each step? (read the carrier note · decide refund eligibility under the policy · find the contract tier · write the customer message · issue the refund)</summary>
-
-Claude, system, system, Claude, **human**.
-</details>
-
-<details><summary>4. An orchestration design. Which 3 parts have defects? (1 split by document · 2 parallel subagents · 3 the summary adds up the returned verdicts · 4 auto-archive with no human gate · 5 no retry or gap flag · 6 a shared trace ID)</summary>
-
-**3** (no coverage check), **4** (an action that you cannot undo, with no gate), **5** (a recoverable failure that nobody recovers). Parts 1, 2, and 6 are correct.
-</details>
-
-<details><summary>5. A customer-service design. Which 3 parts are wrong? (intent classifier · retrieval over an Order Status Index · retrieval over product manuals · an agent loop with refund, cancel, and update tools · no human escalation · a response writer)</summary>
-
-**Retrieval over the Order Status Index** (live data needs a tool call). **The agent loop with tools that change data** (use the routed workflow with approval). **The missing escalation path.**
-</details>
-
-<details><summary>6. Choose a technique: sort a ticket into 5 named categories · extract date, vendor, and amount from different receipts · a contract clause with three conditions that interact · summarize 400 words in 2 sentences.</summary>
-
-Zero-shot, few-shot, chain-of-thought, zero-shot.
-</details>
-
-<details><summary>7. Cost and latency calculator. Which setting is the deciding control?</summary>
-
-**B:** the control for the budget with the least margin. If latency is tight, it is the model tier and thinking. If cost is tight, it is the model tier and context strategy.
-</details>
-
-<details><summary>8. Pick the entry point and the deciding trade-off. (2) A bank on AWS that needs core-banking data. (3) A law firm that must own the audit trail for privileged review. (4) Warehouse staff, not technical, on tablets. (5) A hospital whose BAA already covers Bedrock. (6) Trade comments in 400 ms, firm on GCP.</summary>
-
-(2) **Bedrock.** Integration depth and the AWS agreement decide. (3) **API or SDK behind the firm's gateway.** Governance decides: the firm must *own* the audit trail. Enterprise logs stay with Anthropic. (4) **claude.ai with a Project.** The audience decides. (5) **Bedrock.** Governance decides: *the existing BAA covers this setup.* The US region is not the reason. (6) **Vertex.** Latency decides: the request stays inside the firm's cloud.
-</details>
-
-<details><summary>9. Law-firm contract review. Which option is correct? (A: a Claude.ai Project · B: the API, with the full playbook in the system prompt on each call · C: the API with an open agent and Opus on every call · D: the API with SSO and a gateway, a parallel workflow with a schema check, the playbook retrieved for each clause, Sonnet with progressive context, and the associate signs off)</summary>
-
-**D.** A fails on privilege. B uses a frozen copy of the playbook and pays to process it on each call. C uses an agent that it does not need, and Opus on every call is too expensive.
-</details>
-
 ---
 
 ## M2. Enterprise Integration and Production
@@ -511,47 +463,6 @@ A demo hides four things: **cost, latency (p95 under load), reliability, and fai
 - **PII in the prompt:** A social security number and an insurance ID were in the user message. Thousands of plain-text log entries contained them. Fix: remove the data on the server, and retrieve only the fields the task needs.
 - **The 50-session "winner":** The new prompt scored 68% against 62%. Later it fell to 61%. The sample was too small, the inputs were not controlled, and the team chose the metric after the test.
 
-### Practice checks
-
-<details><summary>1. Code-based or model-based? (1 valid JSON for the schema · 2 sound reasoning · 3 under 500 tokens · 4 good handling of an angry complaint · 5 the claim number matches the source · 6 the summary has the key points · 7 all required sections are present · 8 a professional brand tone)</summary>
-
-Code: 1, 3, 5, 7. Model: 2, 4, 6, 8.
-</details>
-
-<details><summary>2. Calculator (50,000 requests a month, a fixed 5,000-token system prompt, $800 limit, 3 s p95). Which change did the most?</summary>
-
-**B. Prompt caching.** The fixed 5,000-token prompt is the largest input cost.
-</details>
-
-<details><summary>3. Feasibility: (1) reports of 10 to 40 pages, 50 a week, 24 hours, $500 · (2) 5,000 carrier emails a day, written into the order system · (3) live trading advice in under 2 seconds</summary>
-
-(1) **Feasible as scoped.** It fits on Sonnet. (2) **Feasible with constraints.** The system writes to a system of record, so extraction accuracy decides. It needs a code-based eval and human review of low-confidence items. (3) **Not feasible as described.** It needs live market data. First check that a market-data tool call fits in 2 seconds.
-</details>
-
-<details><summary>4. A design for many tenants. Which parts are problems?</summary>
-
-Problems: Claude Code as the back end of the customer chat. One API key for all tenants. A permission check based on "I am a premium customer." Account number and email in the user message and the logs. CRM handoff with no logging. Correct: a server-side authentication layer. Data kept apart for each tenant.
-</details>
-
-<details><summary>5. Experiment plane (A: FAQ wording · B: medical summary prompt · C: a new routing category with 30% of traffic · D: Sonnet to Haiku for formatting · E: RAG prompt at 200 requests a day)</summary>
-
-A: small effect, low confidence. **B: small effect, HIGH confidence.** The consequence of an error decides the confidence. C: large effect, high confidence. D: large effect on cost, moderate confidence. E: small effect, moderate confidence (low traffic).
-</details>
-
-<details><summary>6. Insurance eval framework. Which grading method for: accuracy, latency, safety (faithful summary and no auto-deny), data leaks between claimants, cost?</summary>
-
-- Accuracy: code.
-- Latency: code.
-- Safety: **split it.** Use code for the deny action. Use a judge for faithfulness.
-- Data leaks: **code.** Scan each summary for other claimants' IDs. The check is deterministic, even though the stakes are high.
-- Cost: code.
-</details>
-
-<details><summary>7. A consulting knowledge assistant (12,000 docs of 5 to 80 pages, 800 a day, $3,000, 8 s p95, Okta and SharePoint, documents under NDA). What are the key numbers?</summary>
-
-An 80-page document is about 29,000 tokens, so it fits in the window. The full corpus is about **175 million tokens**, so you need **RAG**. Verdict: **feasible with constraints.** The boundary condition is **index coverage and freshness**. The server checks the Okta token and adds the role. The retrieval layer filters confidential documents before Claude sees them. A/B test: to see 70% go to 75%, you need about **1,500 sessions in each group**, which is about **4 days**. Use a fallback from Sonnet to Haiku. The main risk is retrieval drift.
-</details>
-
 ---
 
 ## M3. Responsible AI, Safety and Risk
@@ -683,43 +594,6 @@ An 80-page document is about 29,000 tokens, so it fits in the window. The full c
 - **Everything sent to review:** A reviewer had 400 items a day and saw only the output and an approve button. Review became automatic approval. **Two separate failures:** too much volume *and* no context. If you fix only one, review still fails.
 - **A compliant route is not compliance:** A logging change wrote metadata to a second region. There was no owner and no data-flow record. The audit found the problem.
 
-### Practice checks
-
-<details><summary>1. Trained behavior or application layer? (A: weapon synthesis · B: another tenant's data · C: hateful content · D: advice outside the approved script · E: approval before a refund)</summary>
-
-Trained: A, C. Application: B (authorization), D (domain policy), E (action authorization).
-</details>
-
-<details><summary>2. A support agent with knowledge-base retrieval, a refund tool, and a request log. Name the risks and mitigations.</summary>
-
-Indirect injection from the knowledge base: treat retrieved text as untrusted and screen it. Abuse of the refund tool: **deterministic authorization before the tool runs**. Token exhaustion from large documents: chunking, input limits, and budget monitoring. Data exposure in logs: **remove sensitive data on the server** before logging.
-</details>
-
-<details><summary>3. Put each control on the grid: A jailbreak and injection screen · B banned-word blocklist · C toxicity judge · D refund policy check</summary>
-
-A: input, model-based. B: input, deterministic. C: output, model-based. D: **action authorization, deterministic**.
-</details>
-
-<details><summary>4. Which parts of the decision-logging design have gaps?</summary>
-
-Gaps: a routing step with no log. Retrieved content not captured. Output stored without its inputs. An accuracy dashboard **with no breakdown by group**. Correct: inputs, outputs, and routing logged with a session ID. A log that you can search for each decision, kept for 90 days.
-</details>
-
-<details><summary>5. Which review-routing rule is correct? What is the deciding control?</summary>
-
-**B:** low-confidence AND (cannot be undone OR high-cost) goes to approval before the action. The deciding controls are **reversibility and cost**, not confidence.
-</details>
-
-<details><summary>6. HIPAA: which control and reason are valid evidence?</summary>
-
-**A:** a HIPAA-ready plan or first-party API with a signed BAA. The reason: *a reviewer can inspect the signed agreement and the enabled setting.* "The model is told to be careful" is not evidence. A content filter is not evidence.
-</details>
-
-<details><summary>7. A public-sector benefits assistant (FedRAMP; denied applicants must get a reason). What are the five decisions?</summary>
-
-The eligibility rules go in the application layer. Use three controls that **fail closed**. Monitor the 4 injection points. One decision log serves the applicant, the regulator, the team, and the register. **A low-confidence denial that is hard to undo goes to approval before the action.** Map each FedRAMP obligation to a control, an owner, and evidence.
-</details>
-
 ---
 
 ## M4. Stakeholder Engagement, Lifecycle and GTM
@@ -839,38 +713,6 @@ The eligibility rules go in the application layer. Use three controls that **fai
 - **The reasons stayed in the Architect's head:** The next Architect changed the context strategy to fix performance. This broke the residency rule.
 - **The outcome document measured the wrong things:** It showed 40,000 requests, under 2 seconds, and under 0.5% errors. The CFO asked: "What did it change?" The answer needed claims-processing time before and after.
 
-### Practice checks
-
-<details><summary>1. Which requirement is the assumption with no source? (1: a human sends the email · 2: a two-second budget · 3: refunds above the limit go to a human · 4: transcripts kept for 60 days)</summary>
-
-**Item 4 (D).** **No stakeholder statement supports it (D).** Retention is a "must prove" question. Ask it directly.
-</details>
-
-<details><summary>2. An insurer with an audit-trail obligation. Which option do you recommend? What is missing from Option B?</summary>
-
-**Option A** (logging built in). Option B is missing the **reversal cost** (**C**): the cost to add logging back after the design depends on the faster responses.
-</details>
-
-<details><summary>3. Sort 9 signals into internal monitoring, Architect review, stakeholder review, or noise.</summary>
-
-Internal: 1 (p99 up 40 ms, still in budget), 8 (more tokens during a known seasonal peak). Architect: 2 (eval score down for 3 weeks). **Stakeholder: 3 (residency check due), 5 (cost above budget), 7 (quarterly audit due).** Noise: 4 (one bad request from a known bad client), 6 (a retry that worked), 9 (a new template with a flat error rate).
-</details>
-
-<details><summary>4. Put the documents on the grid (next owner or compliance × intention or evidence).</summary>
-
-Next owner, intention: architecture diagram, decision log, assumption register. Next owner, evidence: deployment runbook. Compliance, evidence: control register with evidence links, test-result summary.
-</details>
-
-<details><summary>5. AWS, a strict obligation, and a residency rule. Which platform and outcome fields?</summary>
-
-**Bedrock with an explicit region.** Set the region in the client. Do not use the default endpoint. Use the direct API as the second platform for work that is not regulated. Fields: **control in place and measurement owner**. Other cases: a moderate obligation needs the metric before and after. No constraint means the direct API. A cost focus means the direct API with caching and model tiers.
-</details>
-
-<details><summary>6. Healthcare case, decision 7. At week 4, is the gate for expansion satisfied?</summary>
-
-**No.** The baseline exists. The "after" metric needs more time in production. Name the measurement owner. Confirm that the control (the clinician authorization log) records data. Schedule the outcome document for a fixed date after launch.
-</details>
-
 ---
 
 ## M5. Team Enablement and Operational Productivity
@@ -938,18 +780,6 @@ Next owner, intention: architecture diagram, decision log, assumption register. 
 - **A Skill with no way back:** A team sent a release-notes Skill as a plain bundle to 40 engineers. One edit broke the output format for everyone, and there was no rollback. Shared assets need **versions, group targeting, rollback, and an owner**. Use a **plugin**.
 - **A change that nobody could explain:** Tests passed and review passed. The code leaked data through an input that it did not validate. The author could not explain the code.
 - **Drift found only at the quarterly review:** Dashboards stayed green while quality went down. The corpus grew faster than the index. The runbook had no entry for "slow decline with no code change."
-
-### Practice checks
-
-<details><summary>1. Choose a distribution method: (A) a compliance procedure that all departments run the same way, with central updates and rollback · (B) a Skill for everyone, with no need for versions · (C) a coding convention and tool set for every engineering project · (D) a capability that several products call from code</summary>
-
-A: a **plugin** (for the whole org or all groups). B: an **org-provisioned Skill**. C: a **Claude Code project Skill**. D: an **API Skill**.
-</details>
-
-<details><summary>2. Module quiz: (1) uneven rollout in 4 departments · (2) a procedure that must be identical and that you can remove from one place · (3) AI code shipped faster, but a security issue got through · (4) the author cannot explain the code, but tests pass · (5) quality fell over 2 months with no code change</summary>
-
-(1) **B:** champions first, then small groups. (2) **B:** a plugin managed by the organization, with targeting, versions, and rollback. (3) **C:** a verification checklist with a security dimension. (4) **B:** hold the change until the author can explain it. (5) **B:** a model or prompt change, or retrieval drift.
-</details>
 
 ---
 
